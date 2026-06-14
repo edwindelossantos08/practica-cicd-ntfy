@@ -1,0 +1,44 @@
+# Workflow de GitHub Actions para enviar una notificación a ntfy.sh
+# cada vez que se sube código a la rama main del repositorio.
+name: Alerta de push a main
+
+# Se dispara únicamente con un push a la rama main
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  # Job que ejecuta el programa hola mundo y envía la alerta
+  notificar:
+    # Se ejecuta sobre la última versión estable de Ubuntu
+    runs-on: ubuntu-latest
+
+    steps:
+      # Paso 1: clona el repositorio dentro del runner de GitHub
+      - name: Clonar el repositorio
+        uses: actions/checkout@v4
+
+      # Paso 2: configura el entorno de Node.js para ejecutar el programa
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      # Paso 3: ejecuta el programa Hola Mundo en JavaScript
+      - name: Ejecutar Hola Mundo
+        run: node hola.js
+
+      # Paso 4: envía la notificación al canal de ntfy.sh/devops-itla
+      # usando curl con la información del commit y del autor.
+      - name: Enviar notificación a ntfy.sh
+        run: |
+          curl \
+            -H "Title: Nuevo push a main" \
+            -H "Tags: rocket,white_check_mark" \
+            -H "Priority: high" \
+            -d "Se ha subido código a main en el repositorio ${{ github.repository }}.
+          Autor: ${{ github.actor }}
+          Commit: ${{ github.sha }}
+          Mensaje: ${{ github.event.head_commit.message }}" \
+            ntfy.sh/devops-itla
